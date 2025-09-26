@@ -3,7 +3,7 @@ import LeftMenu from "../../../components/leftMenu";
 export default function TaskIndex() {
     return (
         <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-        {/* <!-- Desktop sidebar --> */}
+        {/* <!-- Desktop sidebar--> */}
         <LeftMenu />
 
         <div className="flex flex-col flex-1 w-full">

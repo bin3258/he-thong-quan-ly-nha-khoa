@@ -14,7 +14,7 @@ Route::get("patients/trash", [PatientsController::class, 'trash']);
 Route::put("patients/restore/{id}", [PatientsController::class, 'restore']);
 Route::delete("patients/force-delete/{id}", [PatientsController::class, 'forceDelete']);
 
-// 📌 Sau đó mới khai báo apiResource
+// 📌 Sau đó khai báo apiResource
 Route::apiResource("patients", PatientsController::class);
 
 Route::apiResource("users", UsersController::class);

@@ -5,100 +5,120 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
-use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
+use App\Models\User;
 
 class AuthController extends Controller
 {
-   
-
     /**
-     * Store a newly created resource in storage.
+     * 🧩 Đăng ký tài khoản mới
      */
     public function register(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:6|confirmed',
         ]);
+
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
         ]);
+
         return response()->json([
-            'message' => 'User registered successfully', 
-            'user' => $user
-        ]);
+            'message' => 'Đăng ký tài khoản thành công!',
+            'user' => $user,
+        ], 201);
     }
 
-
     /**
-     * Update the specified resource in storage.
+     * 🔐 Đăng nhập và tạo token
      */
     public function login(Request $request)
     {
-            $request->validate([
+        $validated = $request->validate([
             'email' => 'required|email|max:255',
-            'password'=> 'required|min:8',
+            'password' => 'required|min:6',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        // 🔎 Tìm user theo email
+        $user = User::where('email', $validated['email'])->first();
+
         if (!$user) {
-            return response()->json(['message' => 'Tài Khoản Không Tồn Tại'], 401);
+            return response()->json(['message' => 'Tài khoản không tồn tại'], 401);
         }
-       
-        $token = $user->createToken('app-tasks')->plainTextToken;
-            return response()->json([
-            'message' => 'Đăng Nhập Thành Công',
-            'user' => $user, // hoặc $user->toArray()
-            'token' => $token
-        ],200); 
 
-    }
-
-    public function forgotPassword(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email|max:255',
-        ]);
-
-        try{
-        $email = $request->email;
-            $token = Str::random(60);
-            DB::table('password_reset_tokens')->insert([
-                'email' => $email,
-                'token' => $token,
-                'created_at' => Carbon::now(),
-            
-            ]);
-
-            Mail::send('email.forgotPassword',[
-                'token' => $token,
-                'email' => $email
-            ],function ($message) use ($email) {
-                $message->to($email);
-                $message->subject('Reset Password ');
-            });
-        }catch(\Throwable $th){
-            return response()->json([
-            'message' => $th->getMessage(),
-        ],422); 
+        // 🔑 Kiểm tra mật khẩu
+        if (!Hash::check($validated['password'], $user->password)) {
+            return response()->json(['message' => 'Mật khẩu không chính xác'], 401);
         }
+
+        // ✅ Tạo token mới (Sanctum)
+        $token = $user->createToken('app-token')->plainTextToken;
+
         return response()->json([
-            'message' => 'Resset Password Thành Công',
-        ],200); 
+            'message' => 'Đăng nhập thành công!',
+            'user' => $user,
+            'token' => $token,
+        ], 200);
     }
 
     /**
-     * Remove the specified resource from storage.
+     * 🔄 Quên mật khẩu (gửi mail reset)
      */
-    public function destroy(string $id)
+    public function forgotPassword(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+        ]);
+
+        $email = $validated['email'];
+        $token = Str::random(60);
+
+        // Xóa token cũ (nếu có)
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        // Lưu token mới
+        DB::table('password_reset_tokens')->insert([
+            'email' => $email,
+            'token' => $token,
+            'created_at' => Carbon::now(),
+        ]);
+
+        // Gửi email
+        try {
+            Mail::send('email.forgotPassword', [
+                'token' => $token,
+                'email' => $email,
+            ], function ($message) use ($email) {
+                $message->to($email);
+                $message->subject('Đặt lại mật khẩu');
+            });
+
+            return response()->json([
+                'message' => 'Đã gửi email đặt lại mật khẩu thành công!',
+            ], 200);
+        } catch (\Throwable $th) {
+            return response()->json([
+                'message' => 'Không thể gửi email: ' . $th->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * 🚪 Đăng xuất (Xoá token hiện tại)
+     */
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'message' => 'Đăng xuất thành công!',
+        ]);
     }
 }

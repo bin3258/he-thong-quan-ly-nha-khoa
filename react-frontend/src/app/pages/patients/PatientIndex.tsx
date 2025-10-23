@@ -10,7 +10,6 @@ export default function PatientIndex() {
   const [meta, setMeta] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
-  // 🚀 Load danh sách bệnh nhân
   const fetchPatients = async (page = 1) => {
     try {
       setLoading(true);
@@ -29,7 +28,6 @@ export default function PatientIndex() {
     fetchPatients(1);
   }, []);
 
-  // 🗑️ Xử lý xoá mềm
   const handleDelete = async (id: number) => {
     if (!window.confirm("Bạn có chắc muốn đưa bệnh nhân này vào thùng rác?"))
       return;
@@ -66,33 +64,23 @@ export default function PatientIndex() {
                         <th className="px-4 py-3">SĐT</th>
                         <th className="px-4 py-3">Email</th>
                         <th className="px-4 py-3">Trạng thái</th>
+                        <th className="px-4 py-3">Phương pháp chỉnh nha</th>
                         <th className="px-4 py-3">Hành động</th>
                       </tr>
                     </thead>
+
                     <tbody className="bg-white divide-y dark:divide-gray-700 dark:bg-gray-800">
                       {patients.map((p) => (
-                        <tr
-                          key={p.id}
-                          className="text-gray-700 dark:text-gray-400 hover:bg-gray-700"
-                        >
+                        <tr key={p.id} className="text-gray-700 dark:text-gray-400 hover:bg-gray-700">
                           <td className="px-4 py-3">{p.id}</td>
                           <td className="px-4 py-3">{p.name}</td>
                           <td className="px-4 py-3">{p.phone}</td>
                           <td className="px-4 py-3">{p.email}</td>
                           <td className="px-4 py-3">{p.status}</td>
+                          <td className="px-4 py-3">{p.service ? p.service.name : "Chưa chọn"}</td>
                           <td className="px-4 py-3 space-x-2">
-                            <Link
-                              to={`/patients/edit/${p.id}`}
-                              className="text-blue-500 hover:text-blue-400"
-                            >
-                              ✏️
-                            </Link>
-                            <button
-                              onClick={() => handleDelete(p.id)}
-                              className="text-red-500 hover:text-red-400"
-                            >
-                              🗑️
-                            </button>
+                            <Link to={`/patients/edit/${p.id}`} className="text-blue-500 hover:text-blue-400">✏️</Link>
+                            <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400">🗑️</button>
                           </td>
                         </tr>
                       ))}

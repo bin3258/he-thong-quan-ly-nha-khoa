@@ -5,7 +5,6 @@ export default function LeftMenu() {
 
   const menuItems = [
     { name: "Dashboard", path: "/dashboard" },
-    { name: "Users", path: "/users" },
     { name: "Tasks", path: "/tasks" },
 
     {
@@ -30,7 +29,7 @@ export default function LeftMenu() {
 
     // ✅ Thêm menu Khám bệnh
     {
-      name: "Điều trị",
+      name: "Dịch Vụ Khám",
       path: "/examinations",
       children: [
         { name: "Danh sách", path: "/examinations" },
@@ -49,17 +48,30 @@ export default function LeftMenu() {
         { name: "Thùng rác", path: "/prescriptions/delete/1" },
       ],
     },
-
-
-    { name: "Dịch vụ", path: "/services" },
-    { name: "Hóa đơn", path: "/invoices" },
+    { name: "Quản lý kho vật tư",
+       path: "/materials",
+       children: [
+        { name: "Danh sách", path: "/materials" },
+        { name: "Nhập kho", path: "/materials/import" },
+        { name: "Xuất kho", path: "/materials/export" },
+      ]
+    },
+ {
+  name: "Hóa đơn",
+  path: "/invoices",
+  children: [
+    { name: "Danh sách", path: "/invoices" },
+    { name: "Thêm mới", path: "/invoices/create" },
+    { name: "Thùng rác", path: "/invoices/delete/1" },
+  ],
+},
   ];
 
   return (
     <aside className="z-20 flex-shrink-0 hidden w-64 overflow-y-auto bg-white dark:bg-gray-800 md:block">
       <div className="py-4 text-gray-500 dark:text-gray-400">
         <span className="ml-6 text-lg font-bold text-gray-800 dark:text-gray-200">
-          Clinic Management
+          Quản lý Nha Khoa
         </span>
         <ul className="mt-6 space-y-2">
           {menuItems.map((item) => {

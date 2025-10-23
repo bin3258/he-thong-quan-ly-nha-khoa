@@ -1,71 +1,95 @@
+// src/app/pages/patients/PatientEdit.tsx
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Header from "../../../components/hearder";
 import LeftMenu from "../../../components/leftMenu";
 import { PatientService } from "../../../services/patient-service";
-import type { Patient, PatientStatus } from "../../../entities/patient";
+import { ServiceService } from "../../../services/service-service";
+import type { PatientStatus } from "../../../entities/patient";
 
 export default function PatientEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState<Patient>({
+  // Form state
+  const [form, setForm] = useState({
     id: 0,
     name: "",
     phone: "",
     email: "",
     status: "Đang điều trị" as PatientStatus,
+    service_id: null as number | null,
   });
 
+  const [services, setServices] = useState<any[]>([]);
   const [errors, setErrors] = useState<{ [k: string]: string }>({});
   const [loading, setLoading] = useState(true);
 
-  // ✅ Lấy dữ liệu bệnh nhân theo id khi load trang
+  // ✅ Load bệnh nhân + dịch vụ
   useEffect(() => {
     if (id) {
       PatientService.getById(Number(id))
         .then((res) => {
-          setForm(res.data);
+          const d: any = (res.data as any).data || res.data;
+          setForm({
+            id: d.id,
+            name: d.name ?? "",
+            phone: d.phone ?? "",
+            email: d.email ?? "",
+            status: d.status ?? "Đang điều trị",
+            service_id: d.service_id ?? null,
+          });
         })
-        .catch((err) => {
-          console.error("Không lấy được bệnh nhân:", err);
-          alert("Không thể tải thông tin bệnh nhân!");
+        .catch(() => {
+          alert("❌ Không thể tải thông tin bệnh nhân!");
           navigate("/patients");
         })
         .finally(() => setLoading(false));
     }
+
+    ServiceService.getAllForSelect()
+      .then((res) => setServices(res.data || []))
+      .catch((err) => console.error("❌ Không load được danh sách dịch vụ:", err));
   }, [id, navigate]);
 
-  // ✅ Cập nhật state form khi nhập
+  // ✅ Xử lý nhập liệu
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-    setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
+    const { name, value } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "service_id" ? (value === "" ? null : Number(value)) : value,
+    }));
+    setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  // ✅ Gửi dữ liệu cập nhật
+  // ✅ Submit cập nhật
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 🔎 Validate cơ bản
-    const newErrors: { [k: string]: string } = {};
-    if (!form.name.trim()) newErrors.name = "Họ tên không được để trống";
-    if (!form.phone.trim()) newErrors.phone = "Số điện thoại không được để trống";
-    if (!form.email.trim()) newErrors.email = "Email không được để trống";
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
+    const payload = {
+      name: form.name,
+      phone: form.phone,
+      email: form.email,
+      status: form.status,
+      service_id: form.service_id,
+    };
 
     try {
-      await PatientService.update(Number(id), form);
+      await PatientService.update(Number(id), payload);
       alert("✅ Cập nhật thành công!");
       navigate("/patients");
-    } catch (err) {
-      console.error("Lỗi khi cập nhật bệnh nhân:", err);
-      alert("❌ Không thể cập nhật bệnh nhân!");
+    } catch (err: any) {
+      const laravelErrors = err?.response?.data?.errors;
+      if (laravelErrors) {
+        const flat = Object.fromEntries(
+          Object.entries(laravelErrors).map(([k, v]: any) => [k, v?.[0] ?? ""])
+        );
+        setErrors(flat);
+      }
+      console.error("❌ Lỗi khi cập nhật:", err);
+      alert("Không thể cập nhật bệnh nhân!");
     }
   };
 
@@ -101,12 +125,10 @@ export default function PatientEdit() {
                   placeholder="Họ tên"
                   className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white"
                 />
-                {errors.name && (
-                  <p className="text-red-400 text-sm mt-1">{errors.name}</p>
-                )}
+                {errors.name && <p className="text-red-400 text-sm">{errors.name}</p>}
               </div>
 
-              {/* Điện thoại */}
+              {/* SĐT */}
               <div>
                 <input
                   name="phone"
@@ -115,9 +137,7 @@ export default function PatientEdit() {
                   placeholder="Điện thoại"
                   className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white"
                 />
-                {errors.phone && (
-                  <p className="text-red-400 text-sm mt-1">{errors.phone}</p>
-                )}
+                {errors.phone && <p className="text-red-400 text-sm">{errors.phone}</p>}
               </div>
 
               {/* Email */}
@@ -129,12 +149,10 @@ export default function PatientEdit() {
                   placeholder="Email"
                   className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white"
                 />
-                {errors.email && (
-                  <p className="text-red-400 text-sm mt-1">{errors.email}</p>
-                )}
+                {errors.email && <p className="text-red-400 text-sm">{errors.email}</p>}
               </div>
 
-              {/* Tình trạng */}
+              {/* Trạng thái */}
               <select
                 name="status"
                 value={form.status}
@@ -145,6 +163,25 @@ export default function PatientEdit() {
                 <option value="Hoàn thành">Hoàn thành</option>
               </select>
 
+              {/* Dịch vụ điều trị */}
+              <select
+                name="service_id"
+                value={form.service_id ?? ""}
+                onChange={handleChange}
+                className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white"
+              >
+                <option value="">-- Chọn dịch vụ --</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              {errors.service_id && (
+                <p className="text-red-400 text-sm">{errors.service_id}</p>
+              )}
+
+              {/* Buttons */}
               <div className="space-x-2">
                 <button
                   type="submit"

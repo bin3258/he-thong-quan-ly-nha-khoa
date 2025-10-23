@@ -1,34 +1,102 @@
 import Header from "../../../components/hearder";
 import LeftMenu from "../../../components/leftMenu";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ServiceService } from "../../../services/service-service";
+import type { Service } from "../../../entities/service";
 
 export default function ExaminationIndex() {
-  // 🚀 giả lập nhiều dữ liệu hơn để demo phân trang
-  const allExaminations = Array.from({ length: 18 }, (_, i) => ({
-    id: i + 1,
-    name:
-      i % 3 === 0
-        ? "Nha khoa tổng quát"
-        : i % 3 === 1
-        ? "Nha khoa thẩm mỹ"
-        : "Phẫu thuật răng miệng",
-    description:
-      i % 3 === 0
-        ? "Khám, chẩn đoán và điều trị sâu răng, viêm nướu, viêm nha chu..."
-        : i % 3 === 1
-        ? "Tẩy trắng răng, dán sứ, niềng răng cải thiện thẩm mỹ nụ cười."
-        : "Nhổ răng khôn, cấy ghép implant, phẫu thuật nướu/xương hàm.",
-  }));
+  const [servicesNhaKhoa, setServicesNhaKhoa] = useState<Service[]>([]);
+  const [servicesTaiKham, setServicesTaiKham] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  // state phân trang
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
-  const totalPages = Math.ceil(allExaminations.length / itemsPerPage);
+  // 📌 Hàm load danh sách theo loại
+  const fetchServices = async () => {
+    try {
+      setLoading(true);
+      const [nhaKhoaRes, taiKhamRes] = await Promise.all([
+        ServiceService.getByType("Nha khoa"),
+        ServiceService.getByType("Tái khám"),
+      ]);
+      setServicesNhaKhoa(nhaKhoaRes.data);
+      setServicesTaiKham(taiKhamRes.data);
+    } catch (err) {
+      console.error("❌ Lỗi khi load danh sách:", err);
+      alert("Không thể tải danh sách dịch vụ!");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const examinations = allExaminations.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  // 🗑️ Xử lý xóa mềm
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Bạn có chắc muốn xoá dịch vụ này không?")) return;
+    try {
+      await ServiceService.delete(id);
+      alert("✅ Đã đưa vào thùng rác!");
+      fetchServices();
+    } catch (err) {
+      console.error("❌ Lỗi khi xoá:", err);
+      alert("Không thể xoá dịch vụ!");
+    }
+  };
+
+  // 📋 Component render bảng chung
+  const renderTable = (title: string, data: Service[]) => (
+    <div className="w-full overflow-hidden rounded-lg shadow-xs mb-10">
+      <h3 className="text-xl font-semibold text-gray-200 mb-3">{title}</h3>
+      <table className="w-full whitespace-no-wrap">
+        <thead>
+          <tr className="text-xs font-semibold tracking-wide text-left text-gray-500 uppercase border-b dark:border-gray-700 bg-gray-50 dark:text-gray-400 dark:bg-gray-800">
+            <th className="px-4 py-3">ID</th>
+            <th className="px-4 py-3">Tên dịch vụ</th>
+            <th className="px-4 py-3">Mô tả</th>
+            <th className="px-4 py-3">Hành động</th>
+          </tr>
+        </thead>
+        <tbody className="bg-white divide-y dark:divide-gray-700 dark:bg-gray-800">
+          {data.length === 0 ? (
+            <tr>
+              <td
+                colSpan={4}
+                className="px-4 py-3 text-center text-gray-400 italic"
+              >
+                Không có dữ liệu
+              </td>
+            </tr>
+          ) : (
+            data.map((e) => (
+              <tr
+                key={e.id}
+                className="text-gray-700 dark:text-gray-300 hover:bg-gray-700"
+              >
+                <td className="px-4 py-3">{e.id}</td>
+                <td className="px-4 py-3">{e.name}</td>
+                <td className="px-4 py-3">{e.description}</td>
+                <td className="px-4 py-3 space-x-2">
+                  <Link
+                    to={`/examinations/edit/${e.id}`}
+                    className="text-blue-500 hover:text-blue-400"
+                  >
+                    ✏️
+                  </Link>
+                  <button
+                    onClick={() => handleDelete(e.id!)}
+                    className="text-red-500 hover:text-red-400"
+                  >
+                    🗑️
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 
   return (
@@ -39,79 +107,17 @@ export default function ExaminationIndex() {
         <main className="h-full pb-16 overflow-y-auto">
           <div className="container grid px-6 mx-auto">
             <h2 className="my-6 text-2xl font-semibold text-gray-200">
-              Danh sách bệnh
+              Danh sách dịch vụ nha khoa & tái khám
             </h2>
-            <div className="w-full overflow-hidden rounded-lg shadow-xs">
-              <table className="w-full whitespace-no-wrap">
-                <thead>
-                  <tr className="text-xs font-semibold tracking-wide text-left text-gray-500 uppercase border-b dark:border-gray-700 bg-gray-50 dark:text-gray-400 dark:bg-gray-800">
-                    <th className="px-4 py-3">ID</th>
-                    <th className="px-4 py-3">Tên bệnh</th>
-                    <th className="px-4 py-3">Mô tả</th>
-                    <th className="px-4 py-3">Hành động</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y dark:divide-gray-700 dark:bg-gray-800">
-                  {examinations.map((e) => (
-                    <tr
-                      key={e.id}
-                      className="text-gray-700 dark:text-gray-400 hover:bg-gray-700 group"
-                    >
-                      <td className="px-4 py-3">{e.id}</td>
-                      <td className="px-4 py-3">{e.name}</td>
-                      <td className="px-4 py-3">{e.description}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center space-x-4 text-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Link
-                            to={`/examinations/edit/${e.id}`}
-                            className="text-blue-500 hover:text-blue-400"
-                          >
-                            ✏️
-                          </Link>
-                          <Link
-                            to={`/examinations/delete/${e.id}`}
-                            className="text-red-500 hover:text-red-400"
-                          >
-                            🗑️
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
 
-              {/* 📌 Pagination */}
-              <div className="flex justify-center items-center space-x-2 mt-4">
-                <button
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => p - 1)}
-                  className="px-3 py-1 bg-gray-700 text-white rounded disabled:opacity-50"
-                >
-                  Trước
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setCurrentPage(i + 1)}
-                    className={`px-3 py-1 rounded ${
-                      currentPage === i + 1
-                        ? "bg-purple-600 text-white"
-                        : "bg-gray-700 text-gray-300 hover:bg-gray-600"
-                    }`}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-                <button
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => p + 1)}
-                  className="px-3 py-1 bg-gray-700 text-white rounded disabled:opacity-50"
-                >
-                  Sau
-                </button>
-              </div>
-            </div>
+            {loading ? (
+              <p className="text-gray-300">Đang tải dữ liệu...</p>
+            ) : (
+              <>
+                {renderTable("🦷 Dịch vụ nha khoa", servicesNhaKhoa)}
+                {renderTable("🪥 Dịch vụ tái khám", servicesTaiKham)}
+              </>
+            )}
           </div>
         </main>
       </div>

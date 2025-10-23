@@ -1,59 +1,73 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const [date, setDate] = useState("");
   const navigate = useNavigate();
 
+  const dropdownRef = useRef<HTMLUListElement | null>(null);
+
+  // 🔍 Tìm kiếm
+  const handleSearch = () => {
+    if (!keyword && !date) return;
+    navigate(`/search?keyword=${keyword}&date=${date}`);
+  };
+
+  // 🚪 Đăng xuất
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/user/login");
+    navigate("/user/login", { replace: true });
   };
+
+  // ✋ Đóng menu khi click ra ngoài
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   return (
     <header className="z-10 py-4 bg-white shadow-md dark:bg-gray-800">
       <div className="container flex items-center justify-between h-full px-6 mx-auto text-purple-600 dark:text-purple-300">
-        {/* Search box */}
-        <div className="flex justify-center flex-1 lg:mr-32">
-          <div className="relative w-full max-w-xl mr-6 focus-within:text-purple-500">
-            <div className="absolute inset-y-0 flex items-center pl-2">
-              <svg
-                className="w-4 h-4"
-                aria-hidden="true"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                  d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 
-                  8a6 6 0 1110.89 3.476l4.817 
-                  4.817a1 1 0 01-1.414 
-                  1.414l-4.816-4.816A6 6 0 012 8z"
-                ></path>
-              </svg>
-            </div>
-            <input
-              className="w-full pl-8 pr-2 text-sm text-gray-700 placeholder-gray-600 
-                         bg-gray-100 border-0 rounded-md 
-                         dark:placeholder-gray-500 dark:focus:shadow-outline-gray 
-                         dark:focus:placeholder-gray-600 dark:bg-gray-700 dark:text-gray-200 
-                         focus:placeholder-gray-500 focus:bg-white focus:border-purple-300 
-                         focus:outline-none focus:shadow-outline-purple form-input"
-              type="text"
-              placeholder="Search for tasks"
-              aria-label="Search"
-            />
-          </div>
+        {/* 🔍 Thanh tìm kiếm */}
+        <div className="flex items-center flex-1 gap-2 lg:mr-10">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="px-2 py-1 text-sm rounded-md bg-gray-100 dark:bg-gray-700 dark:text-gray-200 focus:outline-none"
+          />
+          <input
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Nhập tên bệnh nhân / SĐT / thuốc..."
+            className="w-72 px-3 py-1 text-sm rounded-md bg-gray-100 dark:bg-gray-700 dark:text-gray-200 focus:outline-none"
+          />
+          <button
+            onClick={handleSearch}
+            className="px-3 py-1 text-sm text-white bg-purple-600 rounded-md hover:bg-purple-700"
+          >
+            Tìm kiếm
+          </button>
         </div>
 
-        {/* Profile dropdown */}
+        {/* 👤 Hồ sơ người dùng */}
         <ul className="flex items-center flex-shrink-0 space-x-6">
           <li className="relative">
             <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="align-middle rounded-full focus:shadow-outline-purple focus:outline-none"
+              onClick={() => setIsOpen((prev) => !prev)}
+              className="align-middle rounded-full focus:outline-none"
             >
               <img
                 className="object-cover w-8 h-8 rounded-full"
@@ -64,60 +78,24 @@ export default function Header() {
 
             {isOpen && (
               <ul
-                className="absolute right-0 w-56 p-2 mt-2 space-y-2 
-                           text-gray-600 bg-white border border-gray-100 rounded-md shadow-md 
-                           dark:border-gray-700 dark:text-gray-300 dark:bg-gray-700"
+                ref={dropdownRef}
+                className="absolute right-0 w-56 p-2 mt-2 space-y-2 text-gray-600 bg-white border border-gray-100 rounded-md shadow-md dark:border-gray-700 dark:text-gray-300 dark:bg-gray-700"
               >
-                <li className="flex">
+                <li>
                   <Link
                     to="/profile"
-                    className="inline-flex items-center w-full px-2 py-1 text-sm font-semibold 
-                               transition-colors duration-150 rounded-md 
-                               hover:bg-gray-100 hover:text-gray-800 
-                               dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                    onClick={() => setIsOpen(false)}
+                    className="inline-flex items-center w-full px-2 py-1 text-sm font-semibold rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
                   >
-                    <svg
-                      className="w-4 h-4 mr-3"
-                      aria-hidden="true"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path d="M16 7a4 4 0 11-8 0 4 4 0 018 
-                               0zM12 14a7 7 0 00-7 
-                               7h14a7 7 0 00-7-7z"></path>
-                    </svg>
-                    <span>Profile</span>
+                    Hồ sơ cá nhân
                   </Link>
                 </li>
-                <li className="flex">
+                <li>
                   <button
                     onClick={handleLogout}
-                    className="inline-flex items-center w-full px-2 py-1 text-sm font-semibold 
-                               transition-colors duration-150 rounded-md 
-                               hover:bg-gray-100 hover:text-gray-800 
-                               dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                    className="inline-flex items-center w-full px-2 py-1 text-sm font-semibold rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
                   >
-                    <svg
-                      className="w-4 h-4 mr-3"
-                      aria-hidden="true"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path d="M11 16l-4-4m0 0l4-4m-4 
-                               4h14m-5 4v1a3 3 0 
-                               01-3 3H6a3 3 0 
-                               01-3-3V7a3 3 0 
-                               013-3h7a3 3 0 013 3v1"></path>
-                    </svg>
-                    <span>Log out</span>
+                    Đăng xuất
                   </button>
                 </li>
               </ul>

@@ -1,26 +1,71 @@
 import Header from "../../../components/hearder";
 import LeftMenu from "../../../components/leftMenu";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 
 export default function Profile() {
   const [formData, setFormData] = useState({
-    name: "Nguyễn Văn A",
-    email: "a@example.com",
-    phone: "0901234567",
-    role: "Admin",
-    avatar: "https://i.pravatar.cc/150?img=12",
+    name: "",
+    email: "",
+    password: "",
   });
 
+  const [loading, setLoading] = useState(true);
+
+  // 🧩 Lấy token từ localStorage
+  const token = localStorage.getItem("token");
+
+  // 🧩 Lấy thông tin user khi vào trang
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await axios.get("http://localhost:8000/api/user/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setFormData({
+          name: response.data.name,
+          email: response.data.email,
+          password: "",
+        });
+      } catch (error) {
+        console.error("Lỗi khi tải thông tin người dùng:", error);
+        alert("Không thể tải thông tin người dùng!");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, [token]);
+
+  // 🧩 Cập nhật state khi người dùng nhập
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // 🧩 Gửi cập nhật hồ sơ
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Thông tin cập nhật:", formData);
-    alert("Cập nhật thông tin thành công!");
+    try {
+      const response = await axios.put("http://localhost:8000/api/user/profile", formData, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      alert(response.data.message || "Cập nhật thông tin thành công!");
+    } catch (error) {
+      console.error("Lỗi cập nhật:", error);
+      alert("Cập nhật thất bại!");
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen text-white bg-gray-900">
+        Đang tải thông tin...
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
@@ -37,9 +82,8 @@ export default function Profile() {
               onSubmit={handleSubmit}
               className="max-w-lg mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md"
             >
-           
-
-              <div className="mt-6 space-y-4">
+              <div className="space-y-4">
+                {/* Họ tên */}
                 <div>
                   <label className="block text-sm font-medium text-gray-600 dark:text-gray-400">
                     Họ tên
@@ -53,6 +97,7 @@ export default function Profile() {
                   />
                 </div>
 
+                {/* Email */}
                 <div>
                   <label className="block text-sm font-medium text-gray-600 dark:text-gray-400">
                     Email
@@ -66,28 +111,17 @@ export default function Profile() {
                   />
                 </div>
 
+                {/* Password (tùy chọn) */}
                 <div>
                   <label className="block text-sm font-medium text-gray-600 dark:text-gray-400">
-                    Số điện thoại
+                    Mật khẩu mới (nếu muốn thay đổi)
                   </label>
                   <input
-                    type="text"
-                    name="phone"
-                    value={formData.phone}
+                    type="password"
+                    name="password"
+                    value={formData.password}
                     onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:text-white dark:border-gray-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-400">
-                    Vai trò
-                  </label>
-                  <input
-                    type="text"
-                    name="role"
-                    value={formData.role}
-                    onChange={handleChange}
+                    placeholder="Tối thiểu 6 ký tự"
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:text-white dark:border-gray-600"
                   />
                 </div>

@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "../../../components/hearder";
 import LeftMenu from "../../../components/leftMenu";
 import { PatientService } from "../../../services/patient-service";
+import { ServiceService } from "../../../services/service-service";
 import type { PatientStatus } from "../../../entities/patient";
 
 export default function PatientCreate() {
@@ -13,16 +14,29 @@ export default function PatientCreate() {
     phone: "",
     email: "",
     status: "Đang điều trị" as PatientStatus,
+    service_id: null as number | null,
   });
 
+  const [services, setServices] = useState<any[]>([]);
   const [errors, setErrors] = useState<{ [k: string]: string[] }>({});
+
+  // ✅ Load danh sách dịch vụ cho dropdown
+  useEffect(() => {
+    ServiceService.getAllForSelect()
+      .then((res) => setServices(res.data || []))
+      .catch((err) => console.error("❌ Không load được dịch vụ:", err));
+  }, []);
 
   // ✅ handle input
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setErrors((prev) => ({ ...prev, [e.target.name]: [] })); // clear lỗi khi nhập lại
+    const { name, value } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "service_id" ? (value === "" ? null : Number(value)) : value,
+    }));
+    setErrors((prev) => ({ ...prev, [name]: [] })); // clear lỗi khi nhập lại
   };
 
   // ✅ handle submit
@@ -32,8 +46,7 @@ export default function PatientCreate() {
     // Validate đơn giản phía client
     const newErrors: { [k: string]: string[] } = {};
     if (!form.name.trim()) newErrors.name = ["Họ tên không được để trống"];
-    if (!form.phone.trim())
-      newErrors.phone = ["Số điện thoại không được để trống"];
+    if (!form.phone.trim()) newErrors.phone = ["Số điện thoại không được để trống"];
     if (!form.email.trim()) newErrors.email = ["Email không được để trống"];
 
     if (Object.keys(newErrors).length > 0) {
@@ -42,13 +55,11 @@ export default function PatientCreate() {
     }
 
     try {
-      console.log("📤 Sending data:", form); // debug log
       await PatientService.create(form); // gọi API
       navigate("/patients"); // quay lại danh sách
     } catch (err: any) {
       console.error("❌ Lỗi khi tạo bệnh nhân:", err);
 
-      // Nếu Laravel trả về lỗi 422
       if (err.response?.status === 422 && err.response?.data?.errors) {
         setErrors(err.response.data.errors);
       } else {
@@ -83,9 +94,7 @@ export default function PatientCreate() {
                 />
                 {errors.name &&
                   errors.name.map((msg, i) => (
-                    <p key={i} className="text-red-400 text-sm mt-1">
-                      {msg}
-                    </p>
+                    <p key={i} className="text-red-400 text-sm mt-1">{msg}</p>
                   ))}
               </div>
 
@@ -100,9 +109,7 @@ export default function PatientCreate() {
                 />
                 {errors.phone &&
                   errors.phone.map((msg, i) => (
-                    <p key={i} className="text-red-400 text-sm mt-1">
-                      {msg}
-                    </p>
+                    <p key={i} className="text-red-400 text-sm mt-1">{msg}</p>
                   ))}
               </div>
 
@@ -117,9 +124,7 @@ export default function PatientCreate() {
                 />
                 {errors.email &&
                   errors.email.map((msg, i) => (
-                    <p key={i} className="text-red-400 text-sm mt-1">
-                      {msg}
-                    </p>
+                    <p key={i} className="text-red-400 text-sm mt-1">{msg}</p>
                   ))}
               </div>
 
@@ -134,7 +139,26 @@ export default function PatientCreate() {
                 <option value="Hoàn thành">Hoàn thành</option>
               </select>
 
-              {/* Nút */}
+              {/* Dịch vụ điều trị */}
+              <select
+                name="service_id"
+                value={form.service_id ?? ""}
+                onChange={handleChange}
+                className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white"
+              >
+                <option value="">-- Chọn dịch vụ --</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              {errors.service_id &&
+                errors.service_id.map((msg, i) => (
+                  <p key={i} className="text-red-400 text-sm mt-1">{msg}</p>
+                ))}
+
+              {/* Buttons */}
               <div className="space-x-2">
                 <button
                   type="submit"
